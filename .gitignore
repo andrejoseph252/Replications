@@ -1,54 +1,11 @@
-# ---- Data -------------------------------------------------------------
-# Raw and intermediate data are NEVER committed. Each project's
-# data/raw/README.md documents how to obtain them. See docs/DATA.md.
-projects/*/data/raw/*
-projects/*/data/interim/*
-projects/*/data/processed/*
-!projects/*/data/*/.gitkeep
-!projects/*/data/raw/README.md
+# Data is never committed — each project's data/README.md says how to get it.
+*/data/*
+!*/data/README.md
 
-# Logs and scratch output
-projects/*/output/logs/*
-!projects/*/output/logs/.gitkeep
-projects/*/scratch/
-
-# Source papers (copyrighted PDFs stay local)
-projects/*/paper/*.pdf
-
-# ---- Python -----------------------------------------------------------
+# Python
 __pycache__/
-*.py[cod]
-*.egg-info/
 .venv/
-venv/
 .ipynb_checkpoints/
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
 
-# ---- R ----------------------------------------------------------------
-.Rhistory
-.RData
-.Rproj.user/
-renv/library/
-renv/staging/
-
-# ---- Stata ------------------------------------------------------------
-*.smcl
-*.stswp
-
-# ---- ML artifacts -----------------------------------------------------
-*.ckpt
-*.pt
-*.pth
-*.safetensors
-wandb/
-mlruns/
-lightning_logs/
-
-# ---- OS / editor ------------------------------------------------------
+# OS
 .DS_Store
-.vscode/
-.idea/
-*.swp
-.env
