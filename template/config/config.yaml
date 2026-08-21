@@ -1,0 +1,17 @@
+# Parameters for this replication. Anything a reader might want to vary, or
+# that the paper states as a choice, belongs here rather than in a script.
+
+seed: 20240101
+
+sample:
+  start_year: 1990
+  end_year: 2019
+  exclude_countries: []
+
+estimation:
+  cluster_var: country
+  se_type: HC1
+
+figures:
+  dpi: 300
+  format: png
