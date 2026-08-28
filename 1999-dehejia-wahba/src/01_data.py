@@ -1,64 +1,55 @@
-"""Download the NSW/PSID/CPS files and assemble the analysis samples."""
+"""Fetch / assemble the raw data into data/."""
 
-import urllib.request
 from pathlib import Path
-
 import pandas as pd
 
-BASE = "https://users.nber.org/~rdehejia/data"
-DATA = Path(__file__).resolve().parents[1] / "data"
+BASE_URL = "http://www.nber.org/~rdehejia/data/"
+# Specifying that compiler looks exactly where this file is and use that folder
+DATA_DIR = Path(__file__).resolve().parent.parent / "data" if "__file__" in globals() else Path("../data")
 
-COLUMNS = [
+# Strict column names and order
+COLS = [
     "treat", "age", "education", "black", "hispanic",
-    "married", "nodegree", "re74", "re75", "re78",
+    "married", "nodegree", "re74", "re75", "re78"
 ]
 
-FILES = {
-    "nswre74_treated": 185,
-    "nswre74_control": 260,
-    "psid_controls": 2490,
-    "cps_controls": 15992,
-}
+def load_data(name: str) -> pd.DataFrame:
+    """Function to get and clean dta files"""
+    url = f"{BASE_URL}{name}.dta"
+    print(f"Fetching {name}.dta...")
+    df = pd.read_stata(url)
+    return df[COLS].reset_index(drop=True)
 
+def main():
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-def fetch(name: str) -> pd.DataFrame:
-    path = DATA / f"{name}.txt"
-    if not path.exists():
-        url = f"{BASE}/{name}.txt"
-        print(f"downloading {url}")
-        urllib.request.urlretrieve(url, path)
-    df = pd.read_csv(path, sep=r"\s+", header=None, names=COLUMNS)
-    expected = FILES[name]
-    if len(df) != expected:
-        raise SystemExit(f"{name}: expected {expected} rows, got {len(df)}")
-    return df
+    nsw = load_data("nsw_dw")
+    cps = load_data("cps_controls")
+    psid = load_data("psid_controls")
 
+    # Separate the treated group from the entire nsw group
+    treated_only = nsw[nsw['treat'] == 1]
 
-def main() -> None:
-    parts = {name: fetch(name) for name in FILES}
+    datasets = {
+        # The entire nsw group (185 treated + 260 random controls)
+        "nsw_dw": nsw,
 
-    # Two analysis samples, both using the same 185 NSW treated units. The
-    # experimental sample gives the benchmark; each non-experimental sample
-    # swaps in an observational comparison group, which is the whole point of
-    # the paper.
-    treated = parts["nswre74_treated"]
-    samples = {
-        "experimental": pd.concat([treated, parts["nswre74_control"]]),
-        "psid": pd.concat([treated, parts["psid_controls"]]),
-        "cps": pd.concat([treated, parts["cps_controls"]]),
+        # 1999 CPS observational setup
+        "cps_controls": pd.concat([treated_only, cps], ignore_index=True),
+
+        # 1999 PSID OBservational setup
+        "psid_controls": pd.concat([treated_only, psid], ignore_index=True)
     }
 
-    for name, df in samples.items():
-        df = df.reset_index(drop=True)
-        # Zero earnings indicators; DW use these in the propensity score
-        # because unemployment in a pre-treatment year is highly predictive.
-        df["u74"] = (df["re74"] == 0).astype(int)
-        df["u75"] = (df["re75"] == 0).astype(int)
-        out = DATA / f"{name}.csv"
-        df.to_csv(out, index=False)
-        n_t = int(df["treat"].sum())
-        print(f"{name:13s} {len(df):6d} rows  ({n_t} treated, {len(df) - n_t} control)")
+    # Save locally as clean CSVs
+    print("\nSaving datasets to /data folder...")
+    for filename, df in datasets.items():
+        out_path = DATA_DIR / f"{filename}.csv"
+        df.to_csv(out_path, index=False)
 
-
+        n_treated = (df['treat'] == 1).sum()
+        n_control = (df['treat'] == 0).sum()
+        print(f"Saved: {filename}.csv | Treated: {n_treated:>4} | Control: {n_control:>6}")
+    
 if __name__ == "__main__":
     main()
